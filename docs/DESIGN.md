@@ -1,24 +1,25 @@
 # Design
 
-The rules the controller follows, and how the code is organized. Every rule here is
-tested from the outside in `test/` (events and clocks in; siren calls, notifications
+This covers the logical design of the system: the rules the controller follows, and how the code is organized. 
+Every rule implemented in the system is tested from the outside in `test/` (events and clocks in; siren calls, notifications
 and LEDs out).
 
-## Why not Home Assistant?
+# Purpose
+Support a "reverse" perimeter monitoring system. Unlike a traditional burglar alarm, the Yolink door sensors and hub aren't intended to detect someone coming in; they're meant to alert the homeowner to someone going out. Because the homeowner isn't comfortable with technology, and because there are multiple part-time caregivers who need to interact with the system, the physical appliance described here is designed to provide an easy to use and understand physical interface to the perimeter alarms. 
 
-YoLink works with Home Assistant, and an HA user could reproduce much of this with
-automations and a dashboard. This project is a deliberately different thing: a
-physical appliance for a caregiver who isn't comfortable with technology.
+**One button, one switch, four lights.** The appliance design is deliberately simple and easy to use, with nothing to unlock, open, find or tap, and it works the same way every time, no matter who the user is. 
 
-- **One button, one switch, four lights.** Nothing to unlock, open, find or tap,
-  and it works the same way every time. The alternative is a wall-mounted tablet
+## Why not use Home Assistant?
+YoLink works with Home Assistant, and an HA user could reproduce much of this with automations and a dashboard. This project is a deliberately different thing: a physical appliance for a caregiver who isn't comfortable with technology.
+
+- **A physical device, not a dashboard** The HA alternative is a wall-mounted tablet
   with a dashboard on each side of the door, which is more to buy, mount, power and
   keep running, and harder to use at 3 a.m.
 - **It does one job.** No server, add-ons or upgrades to keep compatible; it runs
   unattended on a Pi Zero and restarts itself if anything goes wrong.
 - **The behavior is specified and tested.** Bypass timing, early bypass, the master
   group, the switch and the health checks are rules with tests behind them, not a
-  set of automations that interact in ways that are hard to see.
+  set of automations that can interact in ways that are hard to see.
 
 If you already run Home Assistant and are comfortable maintaining it, the rules below
 are a reasonable specification to build from there.
@@ -35,6 +36,8 @@ are a reasonable specification to build from there.
   (`[inside_button]`), and each outside button's bypass time (its own section).
 - Moving a door to another group changes its behavior; a door that needs different
   hours is a new group. Both are config edits.
+
+Note that the design uses DND windows instead of Armed windows. Armed would perhaps have been more straightforward, but DND aligns with Yolink nomenclature and configuration.
 
 ### Modes
 
@@ -53,7 +56,7 @@ Each group is in one of three modes:
 ### The master group
 
 - Exactly one group lists `inside_button` in `bypass_inputs`: the **master group**, the
-  one by the inside button and the LEDs. The LEDs show only this group.
+  one by the inside button and the LEDs. The LEDs show only this group. This group is intended to contain any bypassable entrance. This will typically be the main   entrance only but may need to include others that can be bypassed from the inside when the button is pressed. 
 - A group lists at most one outside button. Several groups may share one.
 - Zero or several groups with `inside_button`, or a group with two outside buttons,
   fails at startup.
