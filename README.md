@@ -6,30 +6,18 @@ go out and come back in without setting off the alarm.
 
 ## Purpose
 
-An elderly relative living with the homeowner has started to wander at night,
-including going outside. It isn't yet at the point where round-the-clock sitters
-are justified, but the homeowner needs to know when a door opens late at night or
-early in the morning, without staying awake all night.
+This system was built for a local homeowner as part of a Yolink alarm system installation.  An elderly relative living with the homeowner has started to wander at night, including going outside. It isn't yet at the point where round-the-clock sitters are justified, but the homeowner needs to know when a door opens late at night or early in the morning, without staying awake all night. 
 
-He also needs an easy way to go outside and come back in during the monitoring
-period. The alternative is finding his phone, opening the app, finding the right
-sensor, disabling it, going outside, coming back in, and remembering to do it all
-in reverse. That's slow, and painful for someone who isn't comfortable with
-technology. And he needs a simple way to arm the doors during the day, when he's
-napping or working outside.
+He also needs an easy way to go outside and come back in during the monitoring period, and a simple way to arm the doors during the day, when he's napping, working outside, or making a quick visit to the store. That's where this appliance comes in. The alternative is finding his phone, opening the app, finding the right sensor, disabling it, going outside, coming back in, and remembering to do it all in reverse. That's slow, and painful for someone who isn't comfortable with technology. Plus, there are paid part-time caregivers there during the day, and this is more straightforward than trying to manage them all as users on the Yolink app.
 
 ## How it works
 
-The system complements a YoLink motion detector outside the relative's bedroom,
-managed with the standard YoLink app. That detector is active late at night and
-early in the morning only. In the evening and early morning there are windows when
-the relative may be up and about, but shouldn't be going outside. This system uses
-the same YoLink hub, with YoLink door sensors, to watch the doors.
+The system complements a YoLink motion detector outside the relative's bedroom, which is managed with the standard YoLink app, tied to a Yolink siren in the homeowner's bedroom. That detector is active late at night and early in the morning only. In the evening and early morning there are windows when
+the relative may be up and about, but shouldn't be going outside unnoticed. This system uses the same YoLink hub and siren, with YoLink door sensors, to watch the doors.
 
-Besides the YoLink devices, there is a small custom controller and a Bluetooth
-button outside the main entrance.
+Besides the YoLink devices, this system provides a small custom controller inside the main entrance and a Bluetooth button outside of it.
 
-**The controller** has a pushbutton on the left with three indicator LEDs above it:
+**The controller** has a pushbutton on the left side with three indicator LEDs above it:
 
 | LED | Meaning |
 | --- | --- |
@@ -37,10 +25,9 @@ button outside the main entrance.
 | Red | The main entrance door is armed |
 | Green | The main entrance door is bypassed |
 
-Pressing the left button while the main entrance is armed bypasses it for a
-configurable number of minutes. Pressing it again re-arms the door.
+Pressing the left button while the main entrance is armed bypasses it for a configurable number of minutes. Pressing it again re-arms the door.
 
-On the right is an **ARMED/AUTO switch** with an orange LED. At ARMED, the orange
+On the right of the controller is an **ARMED/AUTO switch** with an orange LED. At ARMED, the orange
 LED lights and every door is armed, even outside its normal alarm period. Back at
 AUTO, the manual arm is off, and the doors follow their normal alarm periods again.
 The orange LED lights only when the system is manually armed. There is no separate
@@ -57,9 +44,10 @@ other doors can share a group or have groups of their own, each with its own
 do-not-disturb (DND) window. In this house they all use the same window, but they
 don't have to.
 
-**When a door opens** in an armed group, the system sounds a YoLink siren in the
+**When a door opens** in an armed group, the system sounds the YoLink siren in the
 homeowner's bedroom (loud enough to be heard throughout the house) and notifies a
 backup caregiver by phone: a push notification (Pushover), and optionally an SMS.
+
 **Health problems** (a sensor gone quiet, a low battery, the hub or siren offline,
 the controller itself down) go to the system maintainer instead, by ntfy (optionally
 SMS) and through [Uptime Kuma](https://github.com/louislam/uptime-kuma), which we
@@ -167,12 +155,12 @@ python3 test/run.py
 - An outside button can serve several groups; a group has at most one.
 
 **Pre-flight.** Shortly before an alarm period starts, the controller connects to
-YoLink and checks the sensors. We use 20 minutes: enough time to notice and fix a
+YoLink and checks the sensors. We use 30 minutes: enough time to notice and fix a
 problem while people are still up, rather than finding it when the doors arm.
 
 **Sensor check.** Once a day, at each pre-flight, and after every restart, the
 controller checks every door sensor (battery, last report, online), the hub and the
-siren. We run the daily check at 16:00, when someone is around to change a battery
+siren. We run the daily check at 16:00 local, when someone is around to change a battery
 or re-seat a sensor before evening. Problems are pushed to the maintainer at every check
 until fixed, then once more when fixed. Nothing is sent while everything is fine.
 `src/door_alert.py --test-sensors` runs the same check on demand.
