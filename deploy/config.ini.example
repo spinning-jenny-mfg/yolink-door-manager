@@ -1,0 +1,208 @@
+# YoLink door-alert controller configuration.
+# Copy to config.ini, fill in, and `chmod 600 config.ini` (it holds your UAC secret).
+# Used by src/door_alert.py and hw_test/yolink_test.py.
+
+[yolink]
+# Create in the YoLink app: Account -> Advanced Settings -> User Access Credentials
+uaid       =
+secret_key =
+
+# US (-UC devices). EU (-EC devices): https://api-eu.yosmart.com and api-eu.yosmart.com
+api_url   = https://api.yosmart.com
+mqtt_host = api.yosmart.com
+mqtt_port = 8003
+
+[devices]
+# Device IDs: run `python3 hw_test/yolink_test.py list` and copy them here.
+# The door sensors go in their groups (below). The siren is the same for every group.
+siren_id       =
+
+# Door events that count as "door opened" (when data.state == open), for every group.
+# `python3 hw_test/yolink_test.py watch --door-only` shows which ones your sensors send.
+trigger_events = DoorSensor.Alert, DoorSensor.StatusChange
+
+[inside_button]
+# The bypass pushbutton inside, by the door (GPIO 26). There is one button and one set
+# of LEDs, so its bypass time is the same for every group that lists it.
+# true:  a bypass re-arms after timer_minutes (pressing again re-arms sooner)
+# false: a bypass lasts until the button is pressed again (or DND starts)
+timer_enabled = true
+timer_minutes = 15
+
+# --- Doors: monitor groups --------------------------------------------------
+# Every door sensor is in exactly one group, and a group states its own behavior:
+# its DND window, the pre-flight, which buttons may bypass it, and whether the
+# ARMED/AUTO switch arms it. Only what there is one of is global: the siren and
+# trigger events ([devices]), and each button's bypass time (its own section).
+# Moving a door to another group changes its behavior; a door that needs different
+# hours is a new group. One door is simply a group with one sensor.
+#
+# The master group is the one by the inside button and the LEDs: exactly one group
+# lists inside_button, and the LEDs show that group. Its outside button (if any)
+# disarms it too, but only the inside button re-arms it by hand. Other groups may
+# have an outside button for a short entry bypass that only its timer ends.
+#
+#   sensors                door sensor IDs (`hw_test/yolink_test.py list`), separated by
+#                          commas; a long list may continue on indented lines
+#   dnd_start, dnd_end     do-not-disturb window, 24h HH:MM local time. Inside it: standby,
+#                          nothing happens. Outside it: armed. May cross midnight.
+#   preflight_min          connect to YoLink and check the sensors this many minutes before
+#                          DND ends, so a problem is found while people are awake (0 = off)
+#   bypass_inputs          buttons that may bypass the group: inside_button (the master
+#                          group only) and at most one outside button, by the name of
+#                          its [outside_button.NAME] section. Empty = none. (Each
+#                          button's bypass time is in its own section.)
+#   manual_arm             true (default) = the ARMED/AUTO switch arms this group
+#
+# Buttons do nothing inside the DND window, with one exception: a press whose timed
+# bypass would last past the end of DND starts the bypass at once (green LED), and it
+# ends at press time plus the bypass time. E.g. 15 min pressed 5 min before DND ends
+# leaves 10 min after. Pressing the inside button again goes back to standby.
+#
+# Another group, e.g. doors that only the switch and the schedule control:
+#
+# [group.perimeter]
+# sensors = d88b4c010001cccc, d88b4c010001dddd      ; back door, garage door
+# dnd_start = 08:00
+# dnd_end   = 20:30
+# preflight_min = 20
+# bypass_inputs =
+
+[group.entry]
+sensors =                   ; the door sensor ID(s) by the buttons, comma-separated
+dnd_start = 07:00
+dnd_end   = 21:00
+preflight_min = 20
+bypass_inputs = inside_button
+
+[link]
+# Renew the access token when this fraction of its lifetime has passed.
+token_refresh_fraction = 0.8
+# Also check the door state over HTTP this often (minutes) while connected.
+# An open door found while armed sounds the siren.
+reconcile_interval_min = 5
+# Reconnect backoff: starts at retry_min_s, doubles to retry_max_s.
+# (YoLink allows 10 new MQTT connections per 5 minutes per credential.)
+retry_min_s = 5
+retry_max_s = 120
+
+[clock]
+# Wait for chrony/NTP to sync before trusting the schedule after a reboot.
+require_ntp_sync = true
+
+[heartbeat]
+# Optional health check and push, every interval_min, in every mode. This is the path
+# for equipment, software and network failures (set up Kuma's own notifications, e.g. ntfy).
+# The first push after each start also says whether the Pi rebooted or only the
+# service restarted, so Kuma's history records restarts.
+# Checks: YoLink API reachable, hub online, siren reachable (two HTTP calls each time),
+# and every door sensor online, recently reported and battery OK (from its MQTT reports
+# and state checks, and from the sensor check below); outside DND, and during the
+# pre-flight, the MQTT link.
+#   mode = kuma: push to an Uptime Kuma push URL every time, status=up or status=down
+#                with the reason (e.g. "Perimeter Hub offline") in the message.
+#   mode = ping: plain GET (healthchecks.io etc.) only when healthy; silence = trouble.
+enabled = false
+mode = kuma
+url =                       ; Kuma: the push URL; any ?status=... part is replaced
+interval_min = 5
+timeout_s = 10
+
+check_hub = true
+hub_id =                    ; leave empty if the account has one hub
+sensor_silent_max_min = 540 ; door sensor with no report for this long = problem (0 = off).
+                            ; YoLink door sensors check in every 4 h even when the door
+                            ; doesn't move, so 540 (9 h) = two missed check-ins plus margin
+battery_low_level = 1       ; door sensor battery at or below this (0-4 scale) = problem (0 = off)
+
+[sensor_check]
+# A check of every door sensor, the hub and the siren (one HTTP call each, spread out).
+# It runs at `time` each day, at each group's pre-flight, and once after a start.
+# Problems go to the maintainer's channel ([notify.health]), at every daily check and
+# pre-flight until fixed, then once more when fixed. Nothing is sent when all is well.
+# On demand: python3 src/door_alert.py --test-sensors [--notify]
+time = 16:00                ; HH:MM, while someone is around to fix things; empty = only
+                            ; at pre-flight and startup
+notify = true               ; false = check (and show in Kuma) but don't push
+
+# --- Alarm notifications ---------------------------------------------------
+# For whoever backs up the siren (Pushover, SMS), and optionally the maintainer
+# (ntfy). Three channels, each turned on and off on its own; every enabled channel
+# gets every alarm:
+#   - the door opened and the siren was triggered
+#   - the door opened but the siren call FAILED
+# Nothing else is sent here. Equipment, software, network and pre-flight problems,
+# and restarts, go to the maintainer: [heartbeat] (Uptime Kuma) and [notify.health].
+
+[notify.pushover]
+enabled = false
+# Your user key (Pushover dashboard after login) or a delivery-group key for several
+# people, and an application API token ("Your Applications" on pushover.net).
+user_key  =
+app_token =
+priority = 2                ; 2 = emergency: repeats every 60 s until acknowledged (30 min max)
+sound = persistent          ; alarm sound: a built-in name (persistent, siren, echo, ...) or the
+                            ; key of a sound uploaded to your Pushover account; empty = recipient's default
+
+[notify.ntfy]
+enabled = false
+# Full topic URL. Use a different topic from Uptime Kuma's, so alarms and failures stay apart.
+url   =                     ; e.g. https://ntfy.sh/your-secret-alarm-topic
+token =                     ; access token, if the topic is protected
+priority = 5
+
+[notify.sms]
+enabled = false
+provider = textbelt         ; textbelt or twilio
+# One or more numbers, comma-separated, in +1XXXXXXXXXX form. Each gets its own text.
+to =
+# provider = textbelt: one key from textbelt.com (prepaid, no carrier registration needed)
+textbelt_key =
+# provider = twilio: needs an A2P 10DLC-registered number (Sole Proprietor, as an individual)
+twilio_account_sid =
+twilio_auth_token  =
+twilio_from        =        ; your Twilio number, +1XXXXXXXXXX
+
+[notify.health]
+# The maintainer's channels, set up independently of the alarm channels above: the
+# sensor check's problems (low battery, a sensor gone quiet or offline, the hub or
+# siren unreachable) and its "OK again" messages ([sensor_check]). Not urgent. They
+# never go to the alarm channels, so the caregiver doesn't get them.
+# The ntfy topic may be the same as [notify.ntfy]'s: then the maintainer follows
+# alarms and health in one topic, and can stop following alarms later by turning
+# [notify.ntfy] off. Off here: problems still show in Uptime Kuma and the log.
+ntfy = false
+ntfy_url   =                ; e.g. https://ntfy.sh/your-secret-topic
+ntfy_token =                ; access token, if the topic is protected
+ntfy_priority = 3
+sms_to =                    ; optional: numbers to text, +1XXXXXXXXXX, comma-separated.
+                            ; Uses the SMS account in [notify.sms], even if its own
+                            ; enabled = false (alarm texts off)
+
+# --- Outside Bluetooth buttons (optional) ------------------------------------
+# One section per button, named after where it is (see INSTALL.md, Appendix A). A
+# group lists the name in bypass_inputs; several groups can share one button, but a
+# group takes at most one. An outside button only ever disarms: a press while armed
+# bypasses for bypass_minutes; a press during a bypass tops it up to bypass_minutes
+# if less is left, never stacks. It never re-arms.
+#
+# [outside_button.porch]
+# uniq =                    ; the button's MAC as evtest shows it (Uniq), e.g. ff:ff:11:8d:4f:4f
+# name =                    ; fallback if uniq is empty: the input device name
+# debounce_s = 3            ; presses closer together than this count as one
+# bypass_minutes = 10       ; required; the same for every group it bypasses
+#
+# and in [group.entry]:  bypass_inputs = inside_button, porch
+
+[arm_switch]
+# Optional ARMED/AUTO toggle switch. At ARMED, every group (unless it sets
+# manual_arm = false) is armed even inside its DND window; at AUTO it follows the
+# schedule. The inside and outside buttons still bypass it, exactly as they do a
+# scheduled arm. The switch is on GPIO 12 (closed to ground = ARMED) and its orange
+# LED on GPIO 24 (-> 220R -> GND); the pins are fixed in the code, like the others.
+# The LED shows what the software reads: switch at ARMED with the LED dark means a
+# wiring fault. Leave this false on a board without the switch.
+enabled = false
+
+[logging]
+level = INFO                ; DEBUG for door checks and every sent message

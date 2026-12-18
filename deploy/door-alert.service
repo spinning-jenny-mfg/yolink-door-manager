@@ -1,0 +1,25 @@
+# systemd unit for src/door_alert.py
+# Set User to the account that owns /opt/door_alert (dooralert in docs/INSTALL.md), then:
+#   sudo cp deploy/door-alert.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now door-alert
+#   journalctl -u door-alert -f
+
+[Unit]
+Description=YoLink night-time door alert
+Wants=network-online.target time-sync.target
+After=network-online.target
+
+[Service]
+Type=notify
+User=dooralert
+WorkingDirectory=/opt/door_alert
+ExecStart=/opt/door_alert/.venv/bin/python3 -u src/door_alert.py -c config.ini
+Restart=always
+RestartSec=10
+# The script pings the watchdog every 10 s; systemd restarts it if it hangs.
+WatchdogSec=120
+NotifyAccess=main
+
+[Install]
+WantedBy=multi-user.target
