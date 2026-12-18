@@ -19,9 +19,9 @@ Items marked *[model]* are placeholders for the parts used in the original build
 | 1 | Orange LED | ARMED/AUTO switch at ARMED |
 | 4 | 220 Ω resistor | One per LED |
 | 2 | 1 kΩ resistor | In series with the button and the switch, to protect the Pi's inputs |
-| 1 | Momentary pushbutton, normally open | The inside bypass button *[model]* |
-| 1 | Two-position toggle switch (SPST) | ARMED/AUTO *[model]* |
-| 2 | Small rectangular perfboard | Left and right of the Pi (see Construction) |
+| 1 | Momentary pushbutton, normally open | The inside bypass button. This implementaton uses 6.5mm one with a 3D printed cap.
+| 1 | Two-position toggle switch (SPST) | ARMED/AUTO. This design uses a latching pushbutton, but a rocker switch could be substituted. |
+| 2 | Small rectangular perfboard (20mm (6 holes) x 80mm) | Left and right of the Pi (see Construction) |
 | — | Hookup wire, headers | Perfboards to the Pi's GPIO header |
 | — | Screws to suit the printed standoffs | Pi and both perfboards |
 | 1 | 5 V USB charger | A good-quality 2 A charger works; with a cheap one, get 2.5 A. A weak supply shows up as Wi-Fi dropouts |
@@ -59,8 +59,8 @@ a small dog passes underneath the cone without triggering it.
 ## LEDs
 
 The colors were chosen because they communicate the status clearly: yellow for
-"nothing is being watched", red for "armed", green for "OK to go out", and a separate
-orange for the switch, so it's never confused with the door's state.
+"nothing is being watched but the system is on", red for "armed", green for "OK to go out", and a separate
+orange for the switch, a different color and physically separated so it's never confused with the door's state.
 
 All four run from the Pi's 3.3 V GPIO through 220 Ω. Red, yellow and orange LEDs
 have low forward voltages and draw a few milliamps each. **Green may need adjusting:**
@@ -72,7 +72,7 @@ lower resistor for green (around 100 Ω) or an older-style green LED.
 
 There's no printed circuit board. The parts are soldered to two small perfboards,
 one on each side of the Pi, all three on screw-down mounts printed into the bottom of
-the enclosure, with spacers so heat from the Pi can escape.
+the enclosure, with spacers so heat from the electronics can escape.
 
 - **Left perfboard:** the inside pushbutton, with the yellow, red and green LEDs
   above it, their 220 Ω resistors and the button's 1 kΩ resistor.
@@ -87,4 +87,4 @@ enclosure.
 ## Enclosures
 
 The OpenSCAD source for the controller enclosure and the outside button enclosure
-goes in [`hardware/`](../hardware/). *[To be added.]*
+is in [`hardware/`](../hardware/). 
