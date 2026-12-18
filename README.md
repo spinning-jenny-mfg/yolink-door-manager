@@ -2,7 +2,7 @@
 
 A reverse perimeter alarm built on YoLink sensors and a Raspberry Pi Zero W. It
 alerts the household when a door opens at the wrong time, and still lets people
-go out and come back in without fuss.
+go out and come back in without setting off the alarm.
 
 ## Purpose
 
