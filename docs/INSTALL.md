@@ -1,7 +1,6 @@
 # Installation
 
-This guide takes a blank SD card to a running, self-restarting door alert, in
-the order below. Get each step's check to pass before starting the next.
+This guide covers installation of the system on the Pi, not the physical construction of the appliance. For installation of the Yolink devices, use the Yolink app and guides.  This guide covers going from a blank SD card to a running, self-restarting door alert. Follow the steps in order, and ensure each step's check passes before going to the next.
 [DESIGN.md](DESIGN.md) explains the rules the controller follows.
 
 | Item | Assumed here |
@@ -109,9 +108,9 @@ The Pi needs `src/`, `hw_test/` and `deploy/`. `config.ini` sits at the top,
    ```
 2. Create **User Access Credentials** in the YoLink app (Account → Advanced
    Settings → User Access Credentials), and put them in `[yolink] uaid` and
-   `secret_key`.
+   `secret_key` in the config file.
 3. The rest comes as you go: device IDs in step 5, notification channels in steps
-   6 and 7. Every setting is explained in the file. The main ones:
+   6 and 7. Every setting is explained in the instructions below. The main ones:
    - `[devices] siren_id`: the siren, for every group.
    - `[inside_button]`: the bypass time for the inside button.
    - `[group.entry]`: the main entrance door, the one by the controller.
@@ -144,7 +143,7 @@ Parts and construction are in [HARDWARE.md](HARDWARE.md).
 The program enables the internal pull-ups, so no external pull-up resistors are
 needed. The 1 kΩ series resistors protect the Pi if an input pin is ever driven as
 an output by mistake, for example after a wrong pin number in a code change. Leave
-them out only if you're sure of every pin assignment.
+them out only if you're sure of every pin assignment. If you change GPIO pins during construction, remember to change them in the code as well. Button and switch assignments are in inputs.py; LED assignments are in outputs.py
 
 ```bash
 cd /opt/door_alert && source .venv/bin/activate
@@ -272,9 +271,11 @@ by turning `[notify.ntfy]` off without losing health messages.
 
 Numbers are in `+1XXXXXXXXXX` form; each gets its own text.
 
+Twilio is the gold standard for SMS delivery, and is included if you already have an account. Setting it up just for this is overkill and requires a painful amount of effort to get it working.
+
 ### Check
 
-Tell the recipients a test is coming, then:
+Tell the recipient(s) a test is coming, then:
 
 ```bash
 python3 src/door_alert.py --test-notify
@@ -473,7 +474,7 @@ systemd hang by rebooting the Pi.
 - **SD card:** use a high-endurance card. The read-only filesystem (step 13) protects
   against power-cut corruption; the card type helps with wear.
 - **Power:** a 5 V USB charger and micro-USB cable. A good-quality 2 A charger works;
-  with a cheap one, get 2.5 A. Undervoltage on a Zero W shows up as Wi-Fi drops; `vcgencmd get_throttled` should print `0x0`. A
+  with an off-brand one, get 2.5 A. Undervoltage on a Zero W shows up as Wi-Fi drops; `vcgencmd get_throttled` should print `0x0`. A
   small UPS rides out blips.
 - **Who hears about what:** alarms go to the alarm channels (step 6) and nowhere
   else. Health problems go to Kuma and the health channels (step 7). The two are set
@@ -565,7 +566,7 @@ is writable again.
 ## Appendix A. Outside Bluetooth buttons
 
 An inexpensive Bluetooth camera-shutter button outside a door lets someone coming in
-disarm without going to the inside button. It only ever **disarms**.
+disarm the main entrance without crawling through a window to get to the inside button. It only ever **disarms**.
 
 | State when pressed | Result |
 | --- | --- |
